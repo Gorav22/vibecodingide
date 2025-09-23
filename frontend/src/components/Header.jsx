@@ -1,5 +1,6 @@
 // components/Header.js
 import React from 'react';
+import { Link } from 'react-router-dom'; // 1. IMPORT LINK
 
 const Header = ({ showPreview, setShowPreview, onRunProject, onDownloadProject, files, showPublishPanel, setShowPublishPanel }) => {
   return (

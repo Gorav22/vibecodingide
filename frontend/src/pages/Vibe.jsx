@@ -149,7 +149,7 @@ function Vibe() {
           position: 'fixed',
           top: '80px',
           right: '20px',
-          background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.95) 0%, rgba(236, 72, 153, 0.95) 100%)',
+          background: 'linear-gradient(135deg, rgba(32, 28, 86, 0.95) 0%, rgba(133, 119, 126, 0.95) 100%)',
           color: 'white',
           padding: '12px 20px',
           borderRadius: '12px',

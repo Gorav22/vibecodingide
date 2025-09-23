@@ -10,8 +10,8 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const session = require('express-session');
 const MongoStore = require('connect-mongo');
-const User=require('./models/User')
-
+const User = require('./models/User');
+const Post = require('./models/Post'); // --- NEW: Import Post model ---
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -42,6 +42,13 @@ app.use(session({
   cookie: { maxAge: 1000 * 60 * 60 * 24 } // 1 day
 }));
 
+// --- NEW: Authentication middleware ---
+const requireAuth = (req, res, next) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: 'Authentication required. Please log in.' });
+  }
+  next();
+};
 
 // Middleware - Updated CORS for production
 
@@ -588,6 +595,99 @@ app.get('/api/auth/me', async (req, res) => {
   const user = await User.findById(req.session.userId).select('-password');
   res.json({ user });
 });
+
+// --- NEW: Community Post Routes ---
+
+// GET all posts
+app.get('/api/posts', async (req, res) => {
+  try {
+    const posts = await Post.find()
+                            .populate('author', 'username email') // Populate author details
+                            .sort({ createdAt: -1 }); // Show newest first
+    res.json(posts);
+  } catch (err) {
+    console.error('Error fetching posts:', err);
+    res.status(500).json({ error: 'Server error fetching posts' });
+  }
+});
+
+// POST a new post
+app.post('/api/posts', requireAuth, async (req, res) => {
+  try {
+    const { title, content } = req.body;
+    if (!title || !content) {
+      return res.status(400).json({ error: 'Title and content are required' });
+    }
+    
+    const post = new Post({
+      title,
+      content,
+      author: req.session.userId // Get author from session
+    });
+    
+    await post.save();
+    
+    // Populate author info before sending back
+    const populatedPost = await Post.findById(post._id).populate('author', 'username email');
+    
+    res.status(201).json(populatedPost);
+  } catch (err) {
+    console.error('Error creating post:', err);
+    res.status(500).json({ error: 'Server error creating post' });
+  }
+});
+
+// GET a single post by ID
+app.get('/api/posts/:postId', async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.postId)
+                           .populate('author', 'username email') // Populate post author
+                           .populate('comments.author', 'username email'); // Populate comment authors
+
+    if (!post) {
+      return res.status(4404).json({ error: 'Post not found' });
+    }
+    res.json(post);
+  } catch (err) {
+    console.error('Error fetching single post:', err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// POST a new comment on a post
+app.post('/api/posts/:postId/comments', requireAuth, async (req, res) => {
+  try {
+    const { text } = req.body;
+    if (!text) {
+      return res.status(400).json({ error: 'Comment text is required' });
+    }
+
+    const post = await Post.findById(req.params.postId);
+    if (!post) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
+    
+    const newComment = {
+      text,
+      author: req.session.userId
+    };
+    
+    post.comments.push(newComment);
+    await post.save();
+
+    // Re-fetch the post with all comments and authors populated to send back
+    const populatedPost = await Post.findById(req.params.postId)
+                                    .populate('author', 'username email')
+                                    .populate('comments.author', 'username email');
+
+    res.status(201).json(populatedPost);
+  } catch (err) {
+    console.error('Error adding comment:', err);
+    res.status(500).json({ error: 'Server error adding comment' });
+  }
+});
+
+// --- End of new routes ---
 
 // Start server
 const server = app.listen(PORT, () => {
