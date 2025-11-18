@@ -31,6 +31,7 @@ import CommunityFeed from './pages/CommunityFeed'
 import CreatePost from './pages/CreatePost'
 import PostDetail from './pages/PostDetail'
 import CreateCommunity from './pages/CreateCommunity' // <-- IMPORT THIS
+import MockPreview from './pages/MockPreview';
 
 function App() {
   return (
@@ -42,7 +43,7 @@ function App() {
         <Route path="/community" element={<CommunityFeed />} />
         <Route path="/community/new" element={<CreatePost />} />
         <Route path="/community/post/:postId" element={<PostDetail />} />
-        
+         <Route path="/mock/:id" element={<MockPreview />} />
         {/* --- ADD THIS NEW ROUTE --- */}
         <Route path="/communities/new" element={<CreateCommunity />} />
 

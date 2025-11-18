@@ -363,7 +363,7 @@ Requirements:
 The application should be: ${prompt}
 `;
 
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" }); // Flash model (lower rate limits)
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" }); // Flash model (lower rate limits)
     const result = await model.generateContent(enhancedPrompt);
     const response = await result.response;
     

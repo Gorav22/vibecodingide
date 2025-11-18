@@ -185,24 +185,35 @@ export class PublishService {
 }
 
 
+async publishToMockService(files, projectName) {
+  await new Promise((res) => setTimeout(res, 500)); // simulate delay
 
-  async publishToMockService(files, projectName) {
-    await new Promise(res => setTimeout(res, 1500));
-    const projectId = Math.random().toString(36).substring(2, 10);
-    const url = `https://${projectId}.ai-web-builder.app`;
-    const record = {
-      id: projectId,
-      name: projectName,
-      url,
-      service: 'ai-web-builder',
-      timestamp: new Date().toISOString(),
-      status: 'published',
-      files: Object.keys(files),
-      preview: true
-    };
-    this.addToHistory(record);
-    return record;
+  const projectId = Math.random().toString(36).substring(2, 10);
+
+  // Clean up files content - make sure they are strings
+  const cleanedFiles = {};
+  for (const [key, content] of Object.entries(files)) {
+    cleanedFiles[key] = content || "";
   }
+
+  const record = {
+    id: projectId,
+    name: projectName,
+    url: `http://localhost:5173/mock/${projectId}`,
+    service: "localhost",
+    timestamp: new Date().toISOString(),
+    status: "published",
+    files: cleanedFiles,
+  };
+
+  // Get existing history, add new record, save back
+  const history = JSON.parse(localStorage.getItem("publishHistory") || "[]");
+  history.unshift(record);
+  localStorage.setItem("publishHistory", JSON.stringify(history));
+
+  return record;
+}
+
 
   async publish(files, projectName, service = 'netlify') {
     if (service === 'netlify') return this.publishToNetlify(files, projectName);
