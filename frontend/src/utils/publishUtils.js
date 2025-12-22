@@ -199,8 +199,8 @@ async publishToMockService(files, projectName) {
   const record = {
     id: projectId,
     name: projectName,
-    url: `http://localhost:5173/mock/${projectId}`,
-    service: "localhost",
+    url: `${import.meta.env.FRONTEND_URL || 'http://localhost:5173'}/mock/${projectId}`,
+    service: "web-builder",
     timestamp: new Date().toISOString(),
     status: "published",
     files: cleanedFiles,

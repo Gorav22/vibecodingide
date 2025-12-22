@@ -13,13 +13,14 @@ const MongoStore = require('connect-mongo');
 const User = require('./models/User');
 const Post = require('./models/Post'); // --- NEW: Import Post model ---
 
+const Groq = require("groq-sdk");
 const app = express();
 const PORT = process.env.PORT || 5001;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/aiAuth';
 
 app.use(cors({
   origin: [
-    'http://localhost:5173'
+    process.env.FRONTEND_URL || 'http://localhost:5173',
   ],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -54,13 +55,9 @@ const requireAuth = (req, res, next) => {
 
 
 // Initialize Google GenAI
-let genAI;
-try {
-  genAI = new GoogleGenerativeAI(process.env.GOOGLE_GENAI_API_KEY);
-} catch (err) {
-  console.error("Failed to initialize AI:", err);
-  process.exit(1); // Exit if API key is invalid
-}
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY
+});
 
 // Netlify API endpoints
 const NETLIFY_API_BASE = 'https://api.netlify.com/api/v1';
@@ -343,173 +340,52 @@ IMPORTANT: Please provide THREE separate files with clean separation of concerns
 Please provide the response in this EXACT JSON format:
 {
   "files": {
-    "index.html": "HTML structure with proper links to external CSS and JS files",
-    "styles.css": "Complete CSS styling including responsive design and animations", 
-    "script.js": "All JavaScript functionality and event handlers"
+    "index.html": "...",
+    "styles.css": "...",
+    "script.js": "..."
   }
 }
-
-Requirements:
-- HTML should link to styles.css and script.js using: <link rel="stylesheet" href="styles.css"> and <script src="script.js"></script>
-- Create a fully functional, responsive web application
-- Include modern CSS with animations/transitions
-- Make it interactive with JavaScript
-- Ensure all files work together seamlessly
-- Use modern web development best practices
-- Make it visually appealing and professional
-- Include proper error handling in JavaScript
-- Make the design responsive for mobile and desktop
-
-The application should be: ${prompt}
 `;
 
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" }); // Flash model (lower rate limits)
-    const result = await model.generateContent(enhancedPrompt);
-    const response = await result.response;
-    
-    // Try to parse the AI response as JSON
-    let aiResponse = response.text();
-    
-    // Clean up the response to extract JSON
+    const completion = await groq.chat.completions.create({
+      model: "openai/gpt-oss-120b",
+      messages: [
+        { role: "system", content: "You are a professional web app generator." },
+        { role: "user", content: enhancedPrompt }
+      ],
+      temperature: 0.7,
+      max_tokens: 6000
+    });
+
+    let aiResponse = completion.choices[0].message.content;
+
     const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       try {
         const parsedResponse = JSON.parse(jsonMatch[0]);
-        
-        // Validate and fix file structure
         const validatedFiles = validateAndFixFiles(parsedResponse.files || {});
-        
-        res.json({ files: validatedFiles });
-      } catch (parseError) {
-        // If JSON parsing fails, create a basic structure with separated files
-        const fallbackFiles = {
-          'index.html': `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Generated App</title>
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-    <div class="container">
-        <h1>Generated Application</h1>
-        <div class="content">
-            <p>AI Response:</p>
-            <pre class="ai-response">${aiResponse.substring(0, 500)}...</pre>
-        </div>
-    </div>
-    <script src="script.js"></script>
-</body>
-</html>`,
-          'styles.css': `body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    margin: 0;
-    padding: 20px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    min-height: 100vh;
-}
-.container {
-    max-width: 800px;
-    margin: 0 auto;
-    background: white;
-    padding: 30px;
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-}
-.ai-response {
-    background: #f5f5f5;
-    padding: 15px;
-    border-radius: 5px;
-    overflow-x: auto;
-}`,
-          'script.js': `console.log('Generated app loaded successfully');
-// Add any interactive functionality here`
-        };
-        
-        // Validate the fallback files too
-        const validatedFiles = validateAndFixFiles(fallbackFiles);
-        res.json({ files: validatedFiles });
+        return res.json({ files: validatedFiles });
+      } catch (e) {
+        console.error("JSON parse error:", e);
       }
-    } else {
-      // Fallback if no JSON structure found - create proper separated files
-      res.json({
-        files: {
-          'index.html': `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Generated Response</title>
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-    <div class="container">
-        <h1>AI Generated Response</h1>
-        <div class="response-content">${aiResponse.replace(/\n/g, '<br>')}</div>
-    </div>
-    <script src="script.js"></script>
-</body>
-</html>`,
-          'styles.css': `body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    margin: 0;
-    padding: 20px;
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-    min-height: 100vh;
-}
-.container {
-    max-width: 900px;
-    margin: 0 auto;
-    background: white;
-    padding: 40px;
-    border-radius: 15px;
-    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-}
-h1 {
-    color: #333;
-    text-align: center;
-    margin-bottom: 30px;
-}
-.response-content {
-    background: #f8f9fa;
-    padding: 20px;
-    border-radius: 8px;
-    border-left: 4px solid #007acc;
-    line-height: 1.6;
-}`,
-          'script.js': `document.addEventListener('DOMContentLoaded', function() {
-    console.log('AI Web Builder - Response loaded');
-    // Add smooth scroll behavior
-    document.documentElement.style.scrollBehavior = 'smooth';
-});`
-        }
-      });
     }
-  } catch (error) {
-    console.error("Error:", error);
-    // Even on error, provide valid files with a better error message
-    const errorFiles = validateAndFixFiles({
-      'index.html': `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Service Temporarily Unavailable</title>
-    <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-    <div class="container">
-        <h1>🤖 AI Service Temporarily Unavailable</h1>
-        <p>The AI service is currently experiencing high demand. Please try again in a few minutes.</p>
-        <p>This is a temporary issue with Google's AI service, not with our application.</p>
-        <button onclick="window.history.back()" style="background: #667eea; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">Go Back</button>
-    </div>
-    <script src="script.js"></script>
-</body>
-</html>`
+
+    // fallback
+    res.json({
+      files: validateAndFixFiles({
+        "index.html": "<!DOCTYPE html><html><body><h1>Fallback</h1></body></html>",
+        "styles.css": "body{font-family:sans-serif}",
+        "script.js": "console.log('fallback')"
+      })
     });
-    res.status(503).json({ files: errorFiles });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      files: validateAndFixFiles({
+        "index.html": "<h1>Service Unavailable</h1>"
+      })
+    });
   }
 });
 
