@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getHashCode } from '../utils/helpers'; // <-- 1. IMPORT ADDED
+import { apiUrl } from '../utils/api';
 
 // === STYLES ===
 
@@ -153,7 +154,7 @@ const CommunityFeed = () => {
   useEffect(() => {
     const fetchPosts = async () => {
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/posts`, {
+        const response = await fetch(apiUrl('/api/posts'), {
           credentials: 'include'
         });
         if (!response.ok) {

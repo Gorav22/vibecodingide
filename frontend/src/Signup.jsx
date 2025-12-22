@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { apiUrl } from "./utils/api";
+import { useUser } from "./UserProvider";
 
 const Signup = () => {
   const navigate = useNavigate();
+  const { setUser } = useUser();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -12,18 +15,22 @@ const Signup = () => {
     const signupData = { username, email, password };
   
     try {
-      const response = await fetch("http://localhost:3000/api/auth/signup", {
+      const response = await fetch(apiUrl("/api/auth/signup"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(signupData),
+        credentials: "include",
       });
   
       const data = await response.json();
   
       if (response.ok) {
         console.log("Signup successful:", data);
+        if (data.user) {
+          setUser(data.user);
+        }
         navigate("/"); // redirect after signup
       } else {
         console.error("Signup failed:", data.message);

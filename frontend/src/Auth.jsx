@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import './Auth.css'; // We will create this CSS file next
-
-// Base URL for your backend API
-const API_URL = 'http://localhost:5001/api/auth';
+import { apiUrl } from './utils/api';
 
 const Auth = ({ onLoginSuccess }) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -23,7 +21,7 @@ const Auth = ({ onLoginSuccess }) => {
 
     try {
       // IMPORTANT: withCredentials allows the browser to send the session cookie
-      const response = await axios.post(`${API_URL}${endpoint}`, payload, {
+      const response = await axios.post(apiUrl(`/api/auth${endpoint}`), payload, {
         withCredentials: true,
       });
 

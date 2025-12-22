@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { apiUrl } from '../utils/api';
 
 // Re-using the styles from your other pages for consistency
 const wrapperStyle = {
@@ -72,19 +73,36 @@ const CreateCommunity = () => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    // TODO: Add API call to your backend to create the community
-    console.log("Submitting new community:", { name, description });
-    // Simulate API call
-    setTimeout(() => {
-      setLoading(false);
-      // On success, navigate to the main community feed or a new page
+    setError(null);
+
+    try {
+      const response = await fetch(apiUrl('/api/communities'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name, description }),
+        credentials: 'include'
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create community');
+      }
+
       navigate('/community');
-    }, 1000);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -106,6 +124,11 @@ const CreateCommunity = () => {
               required
             />
           </div>
+          {error && (
+            <p style={{ color: '#fca5a5', background: '#451a1a', padding: '10px', borderRadius: '8px', border: '1px solid #f87171', textAlign: 'center' }}>
+              {error}
+            </p>
+          )}
           <div>
             <label htmlFor="community-desc" style={labelStyle}>Description</label>
             <textarea

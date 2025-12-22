@@ -252,8 +252,8 @@
 
 // components/Header.js
 import React from 'react';
-// import { Link } from 'react-router-dom'; // 1. IMPORT LINK
 import { Link } from 'react-router-dom';
+import { useUser } from '../UserProvider';
 
 const Header = ({ 
   showPreview, 
@@ -264,6 +264,8 @@ const Header = ({
   showPublishPanel, 
   setShowPublishPanel 
 }) => {
+  const { user, handleLogout } = useUser();
+
   return (
     <div style={{
       padding: '12px 20px',
@@ -461,22 +463,77 @@ const Header = ({
             Community
           </button>
         </Link>
-        {/* Auth Buttons */}
-        <Link 
-          to="/Signup"
-          style={{
-            padding: '8px 16px',
-            background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
-            color: 'white',
-            border: '1px solid rgba(255,255,255,0.2)',
-            borderRadius: '10px',
-            cursor: 'pointer',
-            fontSize: '12px',
-            fontWeight: '600',
-            textDecoration: 'none'
-          }}
-        >
-          🔑 SignIn/SignUp
+        {/* Auth / User */}
+        {!user ? (
+          <Link 
+            to="/signup"
+            style={{
+              padding: '8px 16px',
+              background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
+              color: 'white',
+              border: '1px solid rgba(255,255,255,0.2)',
+              borderRadius: '10px',
+              cursor: 'pointer',
+              fontSize: '12px',
+              fontWeight: '600',
+              textDecoration: 'none'
+            }}
+          >
+            🔑 SignIn/SignUp
+          </Link>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '6px 10px',
+                borderRadius: '999px',
+                background: 'rgba(15,23,42,0.7)',
+                border: '1px solid rgba(148,163,184,0.5)',
+                fontSize: '12px'
+              }}
+            >
+              <span style={{ fontSize: '16px' }}>👤</span>
+              <span>{user.username || user.email}</span>
+            </div>
+            <button
+              onClick={handleLogout}
+              style={{
+                padding: '6px 10px',
+                background: 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)',
+                color: 'white',
+                border: '1px solid rgba(248,113,113,0.6)',
+                borderRadius: '10px',
+                cursor: 'pointer',
+                fontSize: '11px',
+                fontWeight: '600'
+              }}
+            >
+              Logout
+            </button>
+          </div>
+        )}
+
+        <Link to="/admin" style={{ textDecoration: 'none' }}>
+          <button
+            style={{
+              padding: '8px 16px',
+              background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+              color: 'white',
+              border: '1px solid rgba(255,255,255,0.2)',
+              borderRadius: '10px',
+              cursor: 'pointer',
+              fontSize: '12px',
+              fontWeight: '600',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            🛡️ Admin
+          </button>
         </Link>
 
         {/* <Link 

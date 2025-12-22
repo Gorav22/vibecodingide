@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { apiUrl } from '../utils/api';
 
 // Wrapper style (unchanged)
 const wrapperStyle = {
@@ -92,7 +93,7 @@ const CreatePost = () => {
     setError(null);
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/posts`, {
+      const response = await fetch(apiUrl('/api/posts'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

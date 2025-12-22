@@ -32,6 +32,7 @@ import CreatePost from './pages/CreatePost'
 import PostDetail from './pages/PostDetail'
 import CreateCommunity from './pages/CreateCommunity' // <-- IMPORT THIS
 import MockPreview from './pages/MockPreview';
+import AdminPortal from './pages/AdminPortal';
 
 function App() {
   return (
@@ -46,6 +47,7 @@ function App() {
          <Route path="/mock/:id" element={<MockPreview />} />
         {/* --- ADD THIS NEW ROUTE --- */}
         <Route path="/communities/new" element={<CreateCommunity />} />
+        <Route path="/admin" element={<AdminPortal />} />
 
         <Route path="/signup" element={<Signup />} />
         <Route path="/signin" element={<Signin />} />

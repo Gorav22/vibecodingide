@@ -1,5 +1,6 @@
-
-import React, { createContext, useState, useEffect } from 'react';
+ 
+import React, { createContext, useState, useEffect, useContext } from 'react';
+import { apiUrl } from './utils/api';
 
 const UserContext = createContext(null);
 
@@ -10,7 +11,7 @@ export const UserProvider = ({ children }) => {
   useEffect(() => {
     const checkUser = async () => {
       try {
-        const response = await fetch('http://localhost:5001/api/auth/me', {credentials: 'include'});
+        const response = await fetch(apiUrl('/api/auth/me'), {credentials: 'include'});
         if (response.ok) {
           const data = await response.json();
           setUser(data.user);
@@ -26,7 +27,7 @@ export const UserProvider = ({ children }) => {
 
   const handleLogout = async () => {
     try {
-      await fetch('http://localhost:5001/api/auth/logout', { method: 'POST', credentials: 'include' });
+      await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' });
       setUser(null);
     } catch (error) {
       console.error('Logout failed:', error);

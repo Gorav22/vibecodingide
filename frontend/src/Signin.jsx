@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { apiUrl } from "./utils/api";
+import { useUser } from "./UserProvider";
 
 const Signin = () => {
   const navigate = useNavigate();
+  const { setUser } = useUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(""); // for error messages
@@ -20,18 +23,20 @@ const Signin = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("http://localhost:3000/api/auth/login", {
+      const response = await fetch(apiUrl("/api/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
+        credentials: "include",
       });
 
       const data = await response.json();
 
       if (response.ok) {
         console.log("Signin successful:", data);
-        // Optional: store token/session
-        // localStorage.setItem("token", data.token);
+        if (data.user) {
+          setUser(data.user);
+        }
         navigate("/"); // redirect to dashboard
       } else {
         setError(data.message || "Signin failed");

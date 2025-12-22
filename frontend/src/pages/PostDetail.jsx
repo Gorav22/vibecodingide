@@ -1,6 +1,7 @@
 // frontend/src/pages/PostDetail.jsx
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { apiUrl } from '../utils/api';
 
 // Re-using styles
 const pageStyle = {
@@ -101,7 +102,7 @@ const PostDetail = () => {
       try {
         setLoading(true);
         setError(null);
-        const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/posts/${postId}`, {
+        const response = await fetch(apiUrl(`/api/posts/${postId}`), {
           credentials: 'include'
         });
         if (!response.ok) {
@@ -125,7 +126,7 @@ const PostDetail = () => {
     setCommentError(null);
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/api/posts/${postId}/comments`, {
+      const response = await fetch(apiUrl(`/api/posts/${postId}/comments`), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

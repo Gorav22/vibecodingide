@@ -12,11 +12,19 @@ const session = require('express-session');
 const MongoStore = require('connect-mongo');
 const User = require('./models/User');
 const Post = require('./models/Post'); // --- NEW: Import Post model ---
+const Community = require('./models/Community');
 
 const Groq = require("groq-sdk");
 const app = express();
 const PORT = process.env.PORT || 5001;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/aiAuth';
+
+// Hardcoded admin credentials (override via env if needed)
+const ADMIN_CREDENTIALS = {
+  email: process.env.ADMIN_EMAIL || 'admin@aivibe.com',
+  password: process.env.ADMIN_PASSWORD || 'admin123',
+  username: process.env.ADMIN_USERNAME || 'Admin'
+};
 
 app.use(cors({
   origin: [
@@ -47,6 +55,13 @@ app.use(session({
 const requireAuth = (req, res, next) => {
   if (!req.session.userId) {
     return res.status(401).json({ error: 'Authentication required. Please log in.' });
+  }
+  next();
+};
+
+const requireAdmin = (req, res, next) => {
+  if (!req.session.isAdmin) {
+    return res.status(403).json({ error: 'Admin access required' });
   }
   next();
 };
@@ -455,6 +470,97 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
+// Admin login with hardcoded credentials
+app.post('/api/admin/login', (req, res) => {
+  const { email, password } = req.body;
+  if (email !== ADMIN_CREDENTIALS.email || password !== ADMIN_CREDENTIALS.password) {
+    return res.status(401).json({ error: 'Invalid admin credentials' });
+  }
+
+  req.session.isAdmin = true;
+  req.session.adminEmail = email;
+  req.session.role = 'admin';
+
+  res.json({
+    message: 'Admin authenticated',
+    user: {
+      username: ADMIN_CREDENTIALS.username,
+      email: ADMIN_CREDENTIALS.email,
+      role: 'admin'
+    }
+  });
+});
+
+// Admin overview endpoint
+app.get('/api/admin/overview', requireAdmin, async (req, res) => {
+  try {
+    const [userCount, postCount, communityCount, latestPosts] = await Promise.all([
+      User.countDocuments(),
+      Post.countDocuments(),
+      Community.countDocuments(),
+      Post.find().sort({ createdAt: -1 }).limit(5).populate('author', 'username email')
+    ]);
+
+    res.json({
+      userCount,
+      postCount,
+      communityCount,
+      latestPosts
+    });
+  } catch (err) {
+    console.error('Error building admin overview:', err);
+    res.status(500).json({ error: 'Failed to load admin overview' });
+  }
+});
+
+// Admin - manage users
+app.get('/api/admin/users', requireAdmin, async (req, res) => {
+  try {
+    const users = await User.find().select('-password').sort({ createdAt: -1 });
+    res.json(users);
+  } catch (err) {
+    console.error('Error fetching users for admin:', err);
+    res.status(500).json({ error: 'Failed to load users' });
+  }
+});
+
+app.delete('/api/admin/users/:userId', requireAdmin, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    await User.findByIdAndDelete(userId);
+    // Optionally also delete their posts
+    await Post.deleteMany({ author: userId });
+    res.json({ message: 'User and related posts deleted' });
+  } catch (err) {
+    console.error('Error deleting user:', err);
+    res.status(500).json({ error: 'Failed to delete user' });
+  }
+});
+
+// Admin - manage posts
+app.get('/api/admin/posts', requireAdmin, async (req, res) => {
+  try {
+    const posts = await Post.find()
+      .populate('author', 'username email')
+      .sort({ createdAt: -1 });
+    res.json(posts);
+  } catch (err) {
+    console.error('Error fetching posts for admin:', err);
+    res.status(500).json({ error: 'Failed to load posts' });
+  }
+});
+
+app.delete('/api/admin/posts/:postId', requireAdmin, async (req, res) => {
+  try {
+    const { postId } = req.params;
+    await Post.findByIdAndDelete(postId);
+    res.json({ message: 'Post deleted' });
+  } catch (err) {
+    console.error('Error deleting post:', err);
+    res.status(500).json({ error: 'Failed to delete post' });
+  }
+});
+
 // Logout
 app.post('/api/auth/logout', (req, res) => {
   req.session.destroy(err => {
@@ -521,7 +627,7 @@ app.get('/api/posts/:postId', async (req, res) => {
                            .populate('comments.author', 'username email'); // Populate comment authors
 
     if (!post) {
-      return res.status(4404).json({ error: 'Post not found' });
+      return res.status(404).json({ error: 'Post not found' });
     }
     res.json(post);
   } catch (err) {
@@ -560,6 +666,36 @@ app.post('/api/posts/:postId/comments', requireAuth, async (req, res) => {
   } catch (err) {
     console.error('Error adding comment:', err);
     res.status(500).json({ error: 'Server error adding comment' });
+  }
+});
+
+// Communities
+app.get('/api/communities', async (req, res) => {
+  try {
+    const communities = await Community.find().sort({ createdAt: -1 });
+    res.json(communities);
+  } catch (err) {
+    console.error('Error fetching communities:', err);
+    res.status(500).json({ error: 'Server error fetching communities' });
+  }
+});
+
+app.post('/api/communities', requireAuth, async (req, res) => {
+  try {
+    const { name, description } = req.body;
+    if (!name) return res.status(400).json({ error: 'Community name is required' });
+
+    const community = new Community({
+      name,
+      description,
+      createdBy: req.session.userId
+    });
+
+    await community.save();
+    res.status(201).json(community);
+  } catch (err) {
+    console.error('Error creating community:', err);
+    res.status(500).json({ error: 'Server error creating community' });
   }
 });
 
